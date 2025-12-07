@@ -1,0 +1,31 @@
+# Node modules
+node_modules/
+npm-debug.log
+
+# Test results and reports
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Git
+.git/
+.gitignore
+
+# Claude
+.claude/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation
+README.md

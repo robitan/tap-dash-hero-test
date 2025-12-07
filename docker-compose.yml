@@ -1,0 +1,63 @@
+services:
+  playwright-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tap-dash-test
+    environment:
+      # テスト対象のURL（環境変数から取得、デフォルトはゲームコンテナ）
+      - BASE_URL=${BASE_URL:-http://tap-dash-hero-app-1:8080}
+      # CI環境として実行
+      - CI=true
+    volumes:
+      # テスト結果とレポートをホストにマウント
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+      # ソースコードの変更を反映（開発時）
+      - ./tests:/app/tests
+      - ./playwright.config.ts:/app/playwright.config.ts
+    # IPC_LOCKとSHM_SIZEはChromiumの安定動作に必要
+    ipc: host
+    shm_size: '2gb'
+    # ゲームサーバーと同じネットワークに接続
+    networks:
+      - tap-dash-hero_default
+    # デフォルトコマンドを上書き可能にする
+    command: npm test
+
+  # Playwright UI Mode用サービス
+  playwright-ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tap-dash-ui
+    environment:
+      - BASE_URL=${BASE_URL:-http://tap-dash-hero-app-1:8080}
+      # UI Modeは対話的なのでCI=falseにする
+      - CI=false
+      # Playwright UI ModeをDockerで実行するための環境変数
+      - PW_TEST_HTML_REPORT_OPEN=never
+    volumes:
+      # テスト結果とレポートをホストにマウント
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+      # ソースコードの変更を反映（開発時）
+      - ./tests:/app/tests
+      - ./playwright.config.ts:/app/playwright.config.ts
+    ports:
+      # Playwright UI ModeのWebインターフェース
+      - "9323:9323"
+    ipc: host
+    shm_size: '2gb'
+    networks:
+      - tap-dash-hero_default
+    # UI Modeを起動（最新バージョンの書き方）
+    command: sh -c "npx playwright test --ui-host=0.0.0.0 --ui-port=9323"
+    # ttyを有効にして対話的モードを維持
+    stdin_open: true
+    tty: true
+
+# 外部ネットワーク（ゲームサーバーのネットワーク）に接続
+networks:
+  tap-dash-hero_default:
+    external: true
